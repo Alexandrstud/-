@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Врачи — Система управления клиникой</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="sidebar-scroll">
+            <div class="logo">Клиника</div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Обзор</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item active" href="/index.html" data-role="admin,doctor,accountant">
+                    <span class="menu-icon">▦</span>
+                    <span>Главная</span>
+                </a>
+            </div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Медицина</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item" href="/patients.html" data-role="admin,doctor">
+                    <span class="menu-icon">⚕</span>
+                    <span>Пациенты</span>
+                </a>
+
+                <a class="menu-item" href="/doctors.html" data-role="admin,doctor">
+                    <span class="menu-icon">👨‍⚕️</span>
+                    <span>Врачи</span>
+                </a>
+
+                <a class="menu-item" href="/appointments.html" data-role="admin,doctor">
+                    <span class="menu-icon">🗓</span>
+                    <span>Записи на прием</span>
+                    <span class="badge" id="appointmentsBadge">0</span>
+                </a>
+            </div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Администрация</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item" href="/billing.html" data-role="admin,accountant">
+                    <span class="menu-icon">💳</span>
+                    <span>Оплаты</span>
+                </a>
+
+                <a class="menu-item" href="/help.html" data-role="admin,doctor,accountant">
+                    <span class="menu-icon">❔</span>
+                    <span>Справка</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="sidebar-profile">
+            <div class="profile-left">
+                <div class="avatar" id="userAvatar">АК</div>
+                <div>
+                    <div class="profile-name" id="profileName">Пользователь</div>
+                    <div class="profile-role" id="profileRole">Роль</div>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logout()">↪</button>
+        </div>
+    </aside>
+
+    <main class="content">
+        <header class="page-header">
+            <h1 class="page-title">Врачи</h1>
+            <div class="page-subtitle">
+                Просмотр информации о врачах, их записях и пациентах
+            </div>
+        </header>
+
+        <section class="patients-layout doctors-layout">
+            <div class="card patients-list-card doctors-list-card">
+                <h2 class="section-title">Список врачей</h2>
+                <div class="section-subtitle">
+                    Выберите врача для просмотра подробной информации
+                </div>
+
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input
+                            type="text"
+                            id="doctorSearch"
+                            placeholder="Поиск по ФИО врача"
+                    />
+                </div>
+
+                <div class="patients-list" id="doctorsList"></div>
+            </div>
+
+            <div class="patient-main doctor-main">
+                <div class="card patient-header-card" id="doctorHeader"></div>
+
+                <div class="card tabs-card">
+                    <div class="tabs">
+                        <button class="tab-btn active" data-tab="profile">Профиль</button>
+                        <button class="tab-btn" data-tab="appointments">Записи</button>
+                        <button class="tab-btn" data-tab="patients">Пациенты</button>
+                    </div>
+                </div>
+
+                <div class="card tab-content-card" id="doctorTabContent"></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    let doctors = [];
+    let filteredDoctors = [];
+    let selectedDoctorId = null;
+    let activeTab = "profile";
+    let currentDoctor = null;
+    let currentAppointments = [];
+    let currentPatients = [];
+
+    const doctorsList = document.getElementById("doctorsList");
+    const doctorHeader = document.getElementById("doctorHeader");
+    const doctorTabContent = document.getElementById("doctorTabContent");
+    const doctorSearch = document.getElementById("doctorSearch");
+    const doctorUrlParams = new URLSearchParams(window.location.search);
+    const doctorIdFromUrl = Number(doctorUrlParams.get("doctorId"));
+    const tabButtons = document.querySelectorAll(".tab-btn");
+
+    function formatDate(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      return date.toLocaleDateString("ru-RU");
+    }
+
+    function formatTime(value) {
+      if (!value) return "";
+
+      const str = String(value);
+
+      if (str.includes("T")) {
+        return str.slice(11, 16);
+      }
+
+      return str.slice(0, 5);
+    }
+
+    function getStatusClass(status) {
+      if (status === "Завершен") return "status-done";
+      return "status-other";
+    }
+
+    function getSelectedDoctor() {
+      return currentDoctor;
+    }
+
+    async function loadDoctors() {
+      try {
+        const response = await fetch("/api/doctors");
+
+        if (!response.ok) {
+          throw new Error("Не удалось загрузить список врачей");
+        }
+
+        const data = await response.json();
+
+        doctors = data;
+        filteredDoctors = data;
+        const doctorExistsFromUrl = data.some(d => d.DoctorID === doctorIdFromUrl);
+
+        if (doctorIdFromUrl && doctorExistsFromUrl) {
+          selectedDoctorId = doctorIdFromUrl;
+        } else {
+          selectedDoctorId = data[0]?.DoctorID || null;
+        }
+
+        renderDoctorsList();
+
+        if (selectedDoctorId) {
+          await loadDoctorById(selectedDoctorId);
+        } else {
+          currentDoctor = null;
+          currentAppointments = [];
+          currentPatients = [];
+          renderDoctorHeader();
+          renderTabContent();
+        }
+      } catch (error) {
+        console.error("Ошибка загрузки врачей:", error);
+        doctorsList.innerHTML = `
+          <div class="empty-state" style="min-height: 140px;">
+            Не удалось загрузить список врачей
+          </div>
+        `;
+        doctorHeader.innerHTML = `
+          <div class="empty-state">
+            Ошибка загрузки данных врача
+          </div>
+        `;
+        doctorTabContent.innerHTML = `
+          <div class="empty-state">
+            Проверьте подключение к серверу и базе данных
+          </div>
+        `;
+      }
+    }
+
+    async function loadDoctorById(id) {
+      try {
+        const response = await fetch(`/api/doctors/${id}`);
+
+        if (!response.ok) {
+          throw new Error("Не удалось загрузить карточку врача");
+        }
+
+        const data = await response.json();
+
+        currentDoctor = data;
+        currentAppointments = [];
+        currentPatients = [];
+
+        renderDoctorHeader();
+        renderTabContent();
+
+        if (activeTab === "appointments") {
+          await loadAppointmentsByDoctorId(id);
+        } else if (activeTab === "patients") {
+          await loadPatientsByDoctorId(id);
+        }
+      } catch (error) {
+        console.error("Ошибка загрузки врача:", error);
+        currentDoctor = null;
+        currentAppointments = [];
+        currentPatients = [];
+        renderDoctorHeader();
+        renderTabContent();
+      }
+    }
+
+    async function loadAppointmentsByDoctorId(id) {
+      try {
+        const response = await fetch(`/api/doctors/${id}/appointments`);
+
+        if (!response.ok) {
+          throw new Error("Не удалось загрузить записи врача");
+        }
+
+        const data = await response.json();
+        currentAppointments = data;
+        renderTabContent();
+      } catch (error) {
+        console.error("Ошибка загрузки записей врача:", error);
+        currentAppointments = [];
+        renderTabContent();
+      }
+    }
+
+    async function loadPatientsByDoctorId(id) {
+      try {
+        const response = await fetch(`/api/doctors/${id}/patients`);
+
+        if (!response.ok) {
+          throw new Error("Не удалось загрузить пациентов врача");
+        }
+
+        const data = await response.json();
+        currentPatients = data;
+        renderTabContent();
+      } catch (error) {
+        console.error("Ошибка загрузки пациентов врача:", error);
+        currentPatients = [];
+        renderTabContent();
+      }
+    }
+
+    function renderDoctorsList() {
+      doctorsList.innerHTML = "";
+
+      if (filteredDoctors.length === 0) {
+        doctorsList.innerHTML = `
+          <div class="empty-state" style="min-height: 140px;">
+            По вашему запросу врачи не найдены
+          </div>
+        `;
+        return;
+      }
+
+      filteredDoctors.forEach(doctor => {
+        const item = document.createElement("div");
+        item.className =
+          "patient-item" +
+          (doctor.DoctorID === selectedDoctorId ? " active" : "");
+
+        item.innerHTML = `
+          <div class="patient-item-name">${doctor.FullName}</div>
+          <div class="patient-item-meta">
+            ${doctor.Specialization || ""}<br>
+            ${doctor.DepartmentName || ""}
+          </div>
+        `;
+
+        item.addEventListener("click", async () => {
+          selectedDoctorId = doctor.DoctorID;
+          renderDoctorsList();
+          await loadDoctorById(selectedDoctorId);
+        });
+
+        doctorsList.appendChild(item);
+      });
+    }
+
+    function renderDoctorHeader() {
+      const doctor = getSelectedDoctor();
+
+      if (!doctor) {
+        doctorHeader.innerHTML = `
+          <div class="empty-state">
+            Выберите врача слева, чтобы посмотреть подробную информацию
+          </div>
+        `;
+        return;
+      }
+
+      doctorHeader.innerHTML = `
+        <div class="patient-header-top">
+          <div>
+            <h2 class="patient-name">${doctor.FullName}</h2>
+          </div>
+          <div class="patient-badge">ID: ${doctor.DoctorID}</div>
+        </div>
+
+        <div class="patient-quick">
+          ${doctor.Specialization || "-"} · ${doctor.Phone || "-"}
+        </div>
+
+        <div class="patient-address">
+          ${doctor.DepartmentName || "Отделение не указано"}
+        </div>
+      `;
+    }
+
+    function renderDoctorProfile(doctor) {
+      return `
+        <h3 class="tab-content-title">Профиль врача</h3>
+        <div class="profile-grid">
+          <div class="info-box">
+            <div class="info-label">ФИО</div>
+            <div class="info-value">${doctor.FullName}</div>
+          </div>
+          <div class="info-box">
+            <div class="info-label">Специализация</div>
+            <div class="info-value">${doctor.Specialization || "-"}</div>
+          </div>
+          <div class="info-box">
+            <div class="info-label">Телефон</div>
+            <div class="info-value">${doctor.Phone || "-"}</div>
+          </div>
+          <div class="info-box">
+            <div class="info-label">Отделение</div>
+            <div class="info-value">${doctor.DepartmentName || "-"}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDoctorAppointments(items) {
+      if (!items || items.length === 0) {
+        return `
+          <h3 class="tab-content-title">Записи врача</h3>
+          <div class="empty-state">
+            У этого врача пока нет записей
+          </div>
+        `;
+      }
+
+      return `
+        <div class="content-topline">
+          <h3 class="tab-content-title" style="margin: 0;">Записи врача</h3>
+          <div class="summary-pill">Всего записей: ${items.length}</div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Время</th>
+              <th>Пациент</th>
+              <th>Телефон</th>
+              <th>Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(item => `
+              <tr>
+                <td>${formatDate(item.AppointmentDate)}</td>
+                <td>${formatTime(item.AppointmentTime)}</td>
+                <td>${item.PatientName || "-"}</td>
+                <td>${item.PatientPhone || "-"}</td>
+                <td>
+                  <span class="status-badge ${getStatusClass(item.Status)}">
+                    ${item.Status || "-"}
+                  </span>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderDoctorPatients(items) {
+      if (!items || items.length === 0) {
+        return `
+          <h3 class="tab-content-title">Пациенты врача</h3>
+          <div class="empty-state">
+            У этого врача пока нет пациентов
+          </div>
+        `;
+      }
+
+      return `
+        <div class="content-topline">
+          <h3 class="tab-content-title" style="margin: 0;">Пациенты врача</h3>
+          <div class="summary-pill">Всего пациентов: ${items.length}</div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>ФИО</th>
+              <th>Дата рождения</th>
+              <th>Пол</th>
+              <th>Телефон</th>
+              <th>Адрес</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(item => `
+              <tr>
+                <td>${item.FullName || "-"}</td>
+                <td>${formatDate(item.BirthDate)}</td>
+                <td>${item.Gender || "-"}</td>
+                <td>${item.Phone || "-"}</td>
+                <td>${item.Address || "-"}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderTabContent() {
+      const doctor = getSelectedDoctor();
+
+      if (!doctor) {
+        doctorTabContent.innerHTML = `
+          <div class="empty-state">
+            Выберите врача, чтобы увидеть данные
+          </div>
+        `;
+        return;
+      }
+
+      if (activeTab === "profile") {
+        doctorTabContent.innerHTML = renderDoctorProfile(doctor);
+      } else if (activeTab === "appointments") {
+        doctorTabContent.innerHTML = renderDoctorAppointments(currentAppointments);
+      } else if (activeTab === "patients") {
+        doctorTabContent.innerHTML = renderDoctorPatients(currentPatients);
+      }
+    }
+
+    doctorSearch.addEventListener("input", function () {
+      const value = this.value.trim().toLowerCase();
+
+      filteredDoctors = doctors.filter(doctor =>
+        doctor.FullName.toLowerCase().includes(value)
+      );
+
+      if (!filteredDoctors.some(d => d.DoctorID === selectedDoctorId)) {
+        selectedDoctorId = filteredDoctors[0]?.DoctorID || null;
+      }
+
+      renderDoctorsList();
+
+      if (selectedDoctorId) {
+        loadDoctorById(selectedDoctorId);
+      } else {
+        currentDoctor = null;
+        currentAppointments = [];
+        currentPatients = [];
+        renderDoctorHeader();
+        renderTabContent();
+      }
+    });
+
+    tabButtons.forEach(button => {
+      button.addEventListener("click", async () => {
+        tabButtons.forEach(btn => btn.classList.remove("active"));
+        button.classList.add("active");
+
+        activeTab = button.dataset.tab;
+
+        if (activeTab === "appointments" && selectedDoctorId) {
+          await loadAppointmentsByDoctorId(selectedDoctorId);
+        } else if (activeTab === "patients" && selectedDoctorId) {
+          await loadPatientsByDoctorId(selectedDoctorId);
+        } else {
+          renderTabContent();
+        }
+      });
+    });
+
+    loadDoctors();
+    async function logout() {
+      await fetch("/api/logout", {
+        method: "POST"
+      });
+
+      window.location.href = "/login.html";
+    }
+
+    async function applyRoleAccess() {
+      try {
+        const response = await fetch("/api/me");
+
+        if (!response.ok) {
+          window.location.href = "/login.html";
+          return;
+        }
+
+        const user = await response.json();
+
+        document.querySelectorAll("[data-role]").forEach(item => {
+          const allowedRoles = item.dataset.role.split(",");
+
+          if (!allowedRoles.includes(user.role)) {
+            item.style.display = "none";
+          } else {
+            item.style.display = "";
+          }
+        });
+
+        document.querySelectorAll(".menu-group").forEach(group => {
+          const visibleItems = Array.from(group.querySelectorAll(".menu-item"))
+            .filter(item => item.style.display !== "none");
+
+          if (visibleItems.length === 0) {
+            group.style.display = "none";
+          } else {
+            group.style.display = "";
+          }
+        });
+
+        const profileName = document.getElementById("profileName");
+        const profileRole = document.getElementById("profileRole");
+        const userAvatar = document.getElementById("userAvatar");
+
+        if (profileName) {
+          profileName.textContent = user.name || user.login;
+        }
+
+        if (profileRole) {
+          if (user.role === "admin") {
+            profileRole.textContent = "Администратор";
+          }
+
+          if (user.role === "doctor") {
+            profileRole.textContent = "Доктор";
+          }
+
+          if (user.role === "accountant") {
+            profileRole.textContent = "Бухгалтер";
+          }
+        }
+
+        if (userAvatar) {
+          if (user.role === "admin") {
+            userAvatar.textContent = "АД";
+          }
+
+          if (user.role === "doctor") {
+            userAvatar.textContent = "ДР";
+          }
+
+          if (user.role === "accountant") {
+            userAvatar.textContent = "БХ";
+          }
+        }
+
+      } catch (error) {
+        window.location.href = "/login.html";
+      }
+    }
+
+    async function logout() {
+      await fetch("/api/logout", {
+        method: "POST"
+      });
+
+      window.location.href = "/login.html";
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+  await applyRoleAccess();
+  await loadDoctors();
+});
+</script>
+</body>
+</html>

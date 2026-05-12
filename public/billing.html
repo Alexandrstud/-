@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Оплаты — Система управления клиникой</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="sidebar-scroll">
+            <div class="logo">Клиника</div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Обзор</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item" href="/index.html" data-role="admin,doctor,accountant">
+                    <span class="menu-icon">▦</span>
+                    <span>Главная</span>
+                </a>
+            </div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Медицина</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item" href="/patients.html" data-role="admin,doctor">
+                    <span class="menu-icon">⚕</span>
+                    <span>Пациенты</span>
+                </a>
+
+                <a class="menu-item" href="/doctors.html" data-role="admin,doctor">
+                    <span class="menu-icon">👨‍⚕️</span>
+                    <span>Врачи</span>
+                </a>
+
+                <a class="menu-item" href="/appointments.html" data-role="admin,doctor">
+                    <span class="menu-icon">🗓</span>
+                    <span>Записи на прием</span>
+                </a>
+            </div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Администрация</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item active" href="/billing.html" data-role="admin,accountant">
+                    <span class="menu-icon">💳</span>
+                    <span>Оплаты</span>
+                </a>
+
+                <a class="menu-item" href="/help.html" data-role="admin,doctor,accountant">
+                    <span class="menu-icon">❔</span>
+                    <span>Справка</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="sidebar-profile">
+            <div class="profile-left">
+                <div class="avatar" id="userAvatar">АК</div>
+                <div>
+                    <div class="profile-name" id="profileName">Пользователь</div>
+                    <div class="profile-role" id="profileRole">Роль</div>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logout()">↪</button>
+        </div>
+    </aside>
+
+    <main class="content">
+        <header class="page-header billing-header">
+            <div>
+                <h1 class="page-title">Оплаты</h1>
+                <div class="page-subtitle">
+                    Просмотр оплат пациентов по посещениям, фильтрация и финансовая сводка
+                </div>
+            </div>
+
+            <button class="primary-btn" id="openCreatePaymentModalBtn">+ Добавить оплату</button>
+        </header>
+
+        <section class="billing-stats-grid">
+            <div class="card stat-card">
+                <div class="stat-top">
+                    <div class="stat-label">Всего оплат</div>
+                    <div class="stat-icon">💳</div>
+                </div>
+                <div class="stat-value" id="countPayments">0</div>
+                <div class="stat-note">Количество найденных оплат</div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="stat-top">
+                    <div class="stat-label">Общая сумма</div>
+                    <div class="stat-icon">₸</div>
+                </div>
+                <div class="stat-value" id="totalPaymentsAmount">0 ₸</div>
+                <div class="stat-note">Сумма по текущему фильтру</div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="stat-top">
+                    <div class="stat-label">За этот месяц</div>
+                    <div class="stat-icon">📅</div>
+                </div>
+                <div class="stat-value" id="monthPaymentsAmount">0 ₸</div>
+                <div class="stat-note">Сумма оплат за текущий месяц</div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="stat-top">
+                    <div class="stat-label">Наличные</div>
+                    <div class="stat-icon">💵</div>
+                </div>
+                <div class="stat-value" id="cashPaymentsCount">0</div>
+                <div class="stat-note">Оплаты наличными</div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="stat-top">
+                    <div class="stat-label">Карта</div>
+                    <div class="stat-icon">💳</div>
+                </div>
+                <div class="stat-value" id="cardPaymentsCount">0</div>
+                <div class="stat-note">Безналичные оплаты</div>
+            </div>
+        </section>
+
+        <section class="card appointments-page-card">
+            <div class="appointments-toolbar appointments-toolbar-grid">
+                <div class="search-box appointments-search">
+                    <span class="search-icon">🔍</span>
+                    <input
+                            type="text"
+                            id="paymentSearch"
+                            placeholder="Поиск по пациенту, врачу или способу оплаты"
+                    />
+                </div>
+
+                <select id="paymentMethodFilter" class="filter-select">
+                    <option value="">Все способы оплаты</option>
+                    <option value="Наличные">Наличные</option>
+                    <option value="Карта">Карта</option>
+                </select>
+
+                <input type="date" id="paymentDateFilter" class="filter-input">
+
+                <button class="ghost-btn" id="resetPaymentFiltersBtn">Сбросить фильтры</button>
+            </div>
+
+            <div id="paymentsTableWrap"></div>
+        </section>
+    </main>
+</div>
+
+<div class="modal-backdrop hidden" id="createPaymentModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2 class="modal-title">Добавить оплату</h2>
+            <button class="modal-close-btn" id="closeCreatePaymentModalBtn">✕</button>
+        </div>
+
+        <form id="createPaymentForm" class="form-grid">
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="paymentVisitSelect">Посещение</label>
+                <select id="paymentVisitSelect" required></select>
+            </div>
+
+            <div class="form-group">
+                <label for="paymentAmountInput">Сумма</label>
+                <input type="number" id="paymentAmountInput" min="1" step="0.01" required>
+            </div>
+
+            <div class="form-group">
+                <label for="paymentDateInput">Дата оплаты</label>
+                <input type="date" id="paymentDateInput" required>
+            </div>
+
+            <div class="form-group">
+                <label for="paymentMethodSelect">Способ оплаты</label>
+                <select id="paymentMethodSelect" required>
+                    <option value="">Выберите способ оплаты</option>
+                    <option value="Наличные">Наличные</option>
+                    <option value="Карта">Карта</option>
+                </select>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="ghost-btn" id="cancelCreatePaymentModalBtn">Отмена</button>
+                <button type="submit" class="primary-btn">Сохранить оплату</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let payments = [];
+    let filteredPayments = [];
+    let appointments = [];
+    let paymentVisits = [];
+
+    const paymentSearch = document.getElementById("paymentSearch");
+    const paymentMethodFilter = document.getElementById("paymentMethodFilter");
+    const paymentDateFilter = document.getElementById("paymentDateFilter");
+    const resetPaymentFiltersBtn = document.getElementById("resetPaymentFiltersBtn");
+    const paymentsTableWrap = document.getElementById("paymentsTableWrap");
+    const monthPaymentsAmount = document.getElementById("monthPaymentsAmount");
+
+    const countPayments = document.getElementById("countPayments");
+    const totalPaymentsAmount = document.getElementById("totalPaymentsAmount");
+    const cashPaymentsCount = document.getElementById("cashPaymentsCount");
+    const cardPaymentsCount = document.getElementById("cardPaymentsCount");
+
+    const openCreatePaymentModalBtn = document.getElementById("openCreatePaymentModalBtn");
+    const createPaymentModal = document.getElementById("createPaymentModal");
+    const closeCreatePaymentModalBtn = document.getElementById("closeCreatePaymentModalBtn");
+    const cancelCreatePaymentModalBtn = document.getElementById("cancelCreatePaymentModalBtn");
+    const createPaymentForm = document.getElementById("createPaymentForm");
+
+    const paymentVisitSelect = document.getElementById("paymentVisitSelect");
+    const paymentAmountInput = document.getElementById("paymentAmountInput");
+    const paymentDateInput = document.getElementById("paymentDateInput");
+    const paymentMethodSelect = document.getElementById("paymentMethodSelect");
+
+    function formatDate(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      return date.toLocaleDateString("ru-RU");
+    }
+
+    function formatTime(value) {
+      if (!value) return "";
+      const str = String(value);
+      if (str.includes("T")) return str.slice(11, 16);
+      return str.slice(0, 5);
+    }
+
+    function formatMoney(value) {
+      if (value == null) return "0 ₸";
+      return new Intl.NumberFormat("ru-RU").format(value) + " ₸";
+    }
+
+    async function loadPayments() {
+      try {
+        const response = await fetch("/api/payments");
+
+        if (!response.ok) {
+          throw new Error("Не удалось загрузить оплаты");
+        }
+
+        const data = await response.json();
+
+        payments = data;
+        filteredPayments = data;
+
+        applyPaymentFilters();
+      } catch (error) {
+        console.error("Ошибка загрузки оплат:", error);
+        paymentsTableWrap.innerHTML = `
+          <div class="empty-state">
+            Не удалось загрузить оплаты
+          </div>
+        `;
+      }
+    }
+
+    async function loadAppointmentsForPayments() {
+      const response = await fetch("/api/appointments");
+
+      if (!response.ok) {
+        throw new Error("Не удалось загрузить записи");
+      }
+
+      const data = await response.json();
+      appointments = data;
+
+      paymentVisits = data.filter(item => item.Status === "Завершен" && item.VisitID);
+
+      paymentVisitSelect.innerHTML = `
+        <option value="">Выберите посещение</option>
+        ${paymentVisits.map(item => `
+          <option value="${item.VisitID}">
+            ${item.PatientName} — ${item.DoctorName} — ${formatDate(item.AppointmentDate)} ${formatTime(item.AppointmentTime)}
+          </option>
+        `).join("")}
+      `;
+    }
+
+    function applyPaymentFilters() {
+      const searchValue = paymentSearch.value.trim().toLowerCase();
+      const methodValue = paymentMethodFilter.value;
+      const dateValue = paymentDateFilter.value;
+
+      filteredPayments = payments.filter(item => {
+        const matchesSearch =
+          String(item.PatientName || "").toLowerCase().includes(searchValue) ||
+          String(item.DoctorName || "").toLowerCase().includes(searchValue) ||
+          String(item.PaymentMethod || "").toLowerCase().includes(searchValue);
+
+        const matchesMethod = !methodValue || item.PaymentMethod === methodValue;
+
+        const paymentDateValue = item.PaymentDate
+          ? new Date(item.PaymentDate).toISOString().slice(0, 10)
+          : "";
+
+        const matchesDate = !dateValue || paymentDateValue === dateValue;
+
+        return matchesSearch && matchesMethod && matchesDate;
+      });
+
+      renderPaymentsStats();
+      renderPaymentsTable();
+    }
+
+    function renderPaymentsStats() {
+      const total = filteredPayments.reduce((sum, item) => sum + Number(item.Amount || 0), 0);
+      const cashCount = filteredPayments.filter(item => item.PaymentMethod === "Наличные").length;
+      const cardCount = filteredPayments.filter(item => item.PaymentMethod === "Карта").length;
+
+      const now = new Date();
+      const currentMonth = now.getMonth();
+      const currentYear = now.getFullYear();
+
+      const monthTotal = filteredPayments.reduce((sum, item) => {
+        if (!item.PaymentDate) return sum;
+
+        const date = new Date(item.PaymentDate);
+
+        if (date.getMonth() === currentMonth && date.getFullYear() === currentYear) {
+          return sum + Number(item.Amount || 0);
+        }
+
+        return sum;
+      }, 0);
+
+      countPayments.textContent = filteredPayments.length;
+      totalPaymentsAmount.textContent = formatMoney(total);
+      monthPaymentsAmount.textContent = formatMoney(monthTotal);
+      cashPaymentsCount.textContent = cashCount;
+      cardPaymentsCount.textContent = cardCount;
+    }
+
+    function renderPaymentsTable() {
+      if (!filteredPayments.length) {
+        paymentsTableWrap.innerHTML = `
+          <div class="empty-state">
+            По выбранным параметрам оплаты не найдены
+          </div>
+        `;
+        return;
+      }
+
+      paymentsTableWrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Пациент</th>
+              <th>Врач</th>
+              <th>Дата оплаты</th>
+              <th>Сумма</th>
+              <th>Способ оплаты</th>
+              <th>Дата посещения</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredPayments.map(item => `
+              <tr>
+                <td>${item.PaymentID ?? "-"}</td>
+                <td>
+                  <a href="/patients.html?patientId=${item.PatientID}" class="table-link">
+                    ${item.PatientName ?? "-"}
+                  </a>
+                </td>
+                <td>
+                  <a href="/doctors.html?doctorId=${item.DoctorID}" class="table-link">
+                    ${item.DoctorName ?? "-"}
+                  </a>
+                </td>
+                <td>${formatDate(item.PaymentDate)}</td>
+                <td>${formatMoney(item.Amount)}</td>
+                <td>${item.PaymentMethod ?? "-"}</td>
+                <td>${formatDate(item.VisitDate)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function openCreatePaymentModal() {
+      createPaymentModal.classList.remove("hidden");
+      paymentDateInput.value = new Date().toISOString().split("T")[0];
+    }
+
+    function closeCreatePaymentModal() {
+      createPaymentModal.classList.add("hidden");
+      createPaymentForm.reset();
+      paymentDateInput.value = new Date().toISOString().split("T")[0];
+    }
+
+    openCreatePaymentModalBtn.addEventListener("click", async () => {
+      try {
+        await loadAppointmentsForPayments();
+        openCreatePaymentModal();
+      } catch (error) {
+        console.error(error);
+        alert("Не удалось загрузить данные для создания оплаты");
+      }
+    });
+
+    closeCreatePaymentModalBtn.addEventListener("click", closeCreatePaymentModal);
+    cancelCreatePaymentModalBtn.addEventListener("click", closeCreatePaymentModal);
+
+    createPaymentModal.addEventListener("click", (event) => {
+      if (event.target === createPaymentModal) {
+        closeCreatePaymentModal();
+      }
+    });
+
+    createPaymentForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const visitIdValue = Number(paymentVisitSelect.value);
+      const amountValue = Number(paymentAmountInput.value);
+      const paymentDateValue = paymentDateInput.value;
+      const paymentMethodValue = paymentMethodSelect.value;
+
+      if (!visitIdValue) {
+        alert("Выберите посещение");
+        paymentVisitSelect.focus();
+        return;
+      }
+
+      if (!amountValue || amountValue <= 0) {
+        alert("Введите корректную сумму");
+        paymentAmountInput.focus();
+        return;
+      }
+
+      if (!paymentDateValue) {
+        alert("Укажите дату оплаты");
+        paymentDateInput.focus();
+        return;
+      }
+
+      if (!paymentMethodValue) {
+        alert("Выберите способ оплаты");
+        paymentMethodSelect.focus();
+        return;
+      }
+
+      const payload = {
+        visitId: visitIdValue,
+        amount: amountValue,
+        paymentDate: paymentDateValue,
+        paymentMethod: paymentMethodValue
+      };
+
+      try {
+        const response = await fetch("/api/payments", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "Не удалось добавить оплату");
+        }
+
+        closeCreatePaymentModal();
+        await loadPayments();
+        alert("Оплата успешно добавлена");
+      } catch (error) {
+        console.error("Ошибка добавления оплаты:", error);
+        alert(error.message || "Ошибка при добавлении оплаты");
+      }
+    });
+
+    paymentSearch.addEventListener("input", applyPaymentFilters);
+    paymentMethodFilter.addEventListener("change", applyPaymentFilters);
+    paymentDateFilter.addEventListener("change", applyPaymentFilters);
+
+    resetPaymentFiltersBtn.addEventListener("click", () => {
+      paymentSearch.value = "";
+      paymentMethodFilter.value = "";
+      paymentDateFilter.value = "";
+      applyPaymentFilters();
+    });
+
+    loadPayments();
+    async function logout() {
+      await fetch("/api/logout", {
+        method: "POST"
+      });
+
+      window.location.href = "/login.html";
+    }
+
+    async function applyRoleAccess() {
+      try {
+        const response = await fetch("/api/me");
+
+        if (!response.ok) {
+          window.location.href = "/login.html";
+          return;
+        }
+
+        const user = await response.json();
+
+        document.querySelectorAll("[data-role]").forEach(item => {
+          const allowedRoles = item.dataset.role.split(",");
+
+          if (!allowedRoles.includes(user.role)) {
+            item.style.display = "none";
+          } else {
+            item.style.display = "";
+          }
+        });
+
+        document.querySelectorAll(".menu-group").forEach(group => {
+          const visibleItems = Array.from(group.querySelectorAll(".menu-item"))
+            .filter(item => item.style.display !== "none");
+
+          if (visibleItems.length === 0) {
+            group.style.display = "none";
+          } else {
+            group.style.display = "";
+          }
+        });
+
+        const profileName = document.getElementById("profileName");
+        const profileRole = document.getElementById("profileRole");
+        const userAvatar = document.getElementById("userAvatar");
+
+        if (profileName) {
+          profileName.textContent = user.name || user.login;
+        }
+
+        if (profileRole) {
+          if (user.role === "admin") {
+            profileRole.textContent = "Администратор";
+          }
+
+          if (user.role === "doctor") {
+            profileRole.textContent = "Доктор";
+          }
+
+          if (user.role === "accountant") {
+            profileRole.textContent = "Бухгалтер";
+          }
+        }
+
+        if (userAvatar) {
+          if (user.role === "admin") {
+            userAvatar.textContent = "АД";
+          }
+
+          if (user.role === "doctor") {
+            userAvatar.textContent = "ДР";
+          }
+
+          if (user.role === "accountant") {
+            userAvatar.textContent = "БХ";
+          }
+        }
+
+      } catch (error) {
+        window.location.href = "/login.html";
+      }
+    }
+
+    async function logout() {
+      await fetch("/api/logout", {
+        method: "POST"
+      });
+
+      window.location.href = "/login.html";
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+  await applyRoleAccess();
+  await loadPayments();
+  await loadAppointmentsForPayments();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Главная — Система управления клиникой</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="sidebar-scroll">
+            <div class="logo">Клиника</div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Обзор</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item active" href="/index.html" data-role="admin,doctor,accountant">
+                    <span class="menu-icon">▦</span>
+                    <span>Главная</span>
+                </a>
+            </div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Медицина</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item" href="/patients.html" data-role="admin,doctor">
+                    <span class="menu-icon">⚕</span>
+                    <span>Пациенты</span>
+                </a>
+
+                <a class="menu-item" href="/doctors.html" data-role="admin,doctor">
+                    <span class="menu-icon">👨‍⚕️</span>
+                    <span>Врачи</span>
+                </a>
+
+                <a class="menu-item" href="/appointments.html" data-role="admin,doctor">
+                    <span class="menu-icon">🗓</span>
+                    <span>Записи на прием</span>
+                    <span class="badge" id="appointmentsBadge">0</span>
+                </a>
+            </div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Администрация</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item" href="/billing.html" data-role="admin,accountant">
+                    <span class="menu-icon">💳</span>
+                    <span>Оплаты</span>
+                </a>
+
+                <a class="menu-item" href="/help.html" data-role="admin,doctor,accountant">
+                    <span class="menu-icon">❔</span>
+                    <span>Справка</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="sidebar-profile">
+            <div class="profile-left">
+                <div class="avatar" id="userAvatar">АК</div>
+                <div>
+                    <div class="profile-name" id="profileName">Пользователь</div>
+                    <div class="profile-role" id="profileRole">Роль</div>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logout()">↪</button>
+        </div>
+    </aside>
+    <main class="content">
+        <header class="page-header">
+            <div>
+                <h1 class="page-title">Главная</h1>
+                <div class="page-subtitle">
+                    Общий обзор пациентов, врачей, записей на прием и активности системы
+                </div>
+            </div>
+
+            <div class="header-actions" data-role="admin,doctor">
+                <button class="ghost-btn" onclick="location.href='/appointments.html'">Открыть записи</button>
+                <button class="primary-btn" onclick="location.href='/patients.html'">Перейти к пациентам</button>
+            </div>
+        </header>
+
+        <section class="dashboard-grid">
+            <div class="card stat-card" data-role="admin,doctor">
+                <div class="stat-top">
+                    <div class="stat-label">Пациенты</div>
+                    <div class="stat-icon">⚕</div>
+                </div>
+                <div class="stat-value" id="countPatients">0</div>
+                <div class="stat-note">Всего зарегистрированных пациентов</div>
+            </div>
+
+            <div class="card stat-card" data-role="admin,doctor">
+                <div class="stat-top">
+                    <div class="stat-label">Врачи</div>
+                    <div class="stat-icon">👨‍⚕️</div>
+                </div>
+                <div class="stat-value" id="countDoctors">0</div>
+                <div class="stat-note">Активные специалисты клиники</div>
+            </div>
+
+            <div class="card stat-card" data-role="admin,doctor">
+                <div class="stat-top">
+                    <div class="stat-label">Записи на прием</div>
+                    <div class="stat-icon">🗓</div>
+                </div>
+                <div class="stat-value" id="countAppointments">0</div>
+                <div class="stat-note">Общее количество записей</div>
+            </div>
+
+            <div class="card stat-card" id="paymentsStatCard" data-role="admin,accountant">
+                <div class="stat-top">
+                    <div class="stat-label">Оплаты</div>
+                    <div class="stat-icon">💳</div>
+                </div>
+                <div class="stat-value" id="countPayments">0 ₸</div>
+                <div class="stat-note" id="paymentsNote">Общая сумма оплат</div>
+            </div>
+        </section>
+
+        <section class="accountant-dashboard" data-role="accountant">
+            <div class="card chart-card">
+                <h2 class="chart-title">Доход по месяцам</h2>
+                <div id="incomeChart" class="bar-list"></div>
+            </div>
+
+            <div class="card chart-card">
+                <h2 class="chart-title">Способы оплаты</h2>
+
+                <div class="donut-wrap">
+                    <div class="donut-chart" id="paymentDonut"></div>
+
+                    <div class="donut-legend">
+                        <div><span class="legend-dot cash-dot"></span> Наличные: <b id="cashPayments">0</b></div>
+                        <div><span class="legend-dot card-dot"></span> Карта: <b id="cardPayments">0</b></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="dashboard-layout" data-role="admin,doctor">
+            <div class="card panel">
+                <div class="panel-title-row">
+                    <div>
+                        <h2 class="panel-title">Последние записи на прием</h2>
+                        <div class="panel-subtitle">Свежие записи по пациентам и врачам</div>
+                    </div>
+                </div>
+
+                <div id="recentAppointments"></div>
+            </div>
+
+            <div class="card panel">
+                <div class="panel-title-row">
+                    <div>
+                        <h2 class="panel-title">Краткая сводка</h2>
+                        <div class="panel-subtitle">Быстрый обзор по системе</div>
+                    </div>
+                </div>
+
+                <div class="summary-list">
+                    <div class="summary-item" data-role="admin,doctor">
+                        <div class="summary-item-title">Статус подключения API</div>
+                        <div class="summary-item-value" id="apiStatus">Проверка...</div>
+                    </div>
+
+                    <div class="summary-item" data-role="admin,doctor">
+                        <div class="summary-item-title">Последнее обновление</div>
+                        <div class="summary-item-value" id="lastUpdated">—</div>
+                    </div>
+
+                    <div class="summary-item" data-role="admin,doctor">
+                        <div class="summary-item-title">Быстрый переход</div>
+                        <div class="summary-item-value">
+                            <a href="/patients.html" style="color:#e25c42; text-decoration:none;">Открыть CRM пациентов</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    const countPatients = document.getElementById("countPatients");
+    const countDoctors = document.getElementById("countDoctors");
+    const countAppointments = document.getElementById("countAppointments");
+    const countPayments = document.getElementById("countPayments");
+    const paymentsNote = document.getElementById("paymentsNote");
+    const appointmentsBadge = document.getElementById("appointmentsBadge");
+    const recentAppointments = document.getElementById("recentAppointments");
+    const apiStatus = document.getElementById("apiStatus");
+    const lastUpdated = document.getElementById("lastUpdated");
+
+    function formatDate(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      return date.toLocaleDateString("ru-RU");
+    }
+
+    function formatTime(value) {
+      if (!value) return "";
+
+      const str = String(value);
+
+      if (str.includes("T")) {
+        return str.slice(11, 16);
+      }
+
+      return str.slice(0, 5);
+    }
+
+    function formatMoney(value) {
+      if (value == null) return "0 ₸";
+      return new Intl.NumberFormat("ru-RU").format(value) + " ₸";
+    }
+
+    function getStatusClass(status) {
+      if (status === "Завершен") return "status-done";
+      if (status === "Отменен") return "status-cancelled";
+      return "status-other";
+    }
+
+    function renderRecentAppointmentsTable(items) {
+      if (!items || items.length === 0) {
+        recentAppointments.innerHTML = `
+          <div class="empty-state">
+            Пока нет данных по последним записям на прием
+          </div>
+        `;
+        return;
+      }
+
+      recentAppointments.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Пациент</th>
+              <th>Врач</th>
+              <th>Дата</th>
+              <th>Время</th>
+              <th>Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(item => `
+              <tr>
+                <td>${item.AppointmentID ?? "-"}</td>
+                <td>${item.PatientName ?? "-"}</td>
+                <td>${item.DoctorName ?? "-"}</td>
+                <td>${formatDate(item.AppointmentDate)}</td>
+                <td>${formatTime(item.AppointmentTime)}</td>
+                <td>
+                  <span class="status-badge ${getStatusClass(item.Status)}">
+                    ${item.Status ?? "-"}
+                  </span>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function safeFetchJson(url) {
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error(`Ошибка запроса: ${url}`);
+      }
+
+      return response.json();
+    }
+
+    async function initDashboard() {
+      try {
+        apiStatus.textContent = "Подключено";
+
+        const meResponse = await fetch("/api/me");
+        const user = await meResponse.json();
+
+        if (user.role === "admin" || user.role === "doctor") {
+          try {
+            const patients = await safeFetchJson("/api/patients");
+            countPatients.textContent = patients.length;
+          } catch (error) {
+            countPatients.textContent = "—";
+          }
+
+          try {
+            const doctors = await safeFetchJson("/api/doctors");
+            countDoctors.textContent = doctors.length;
+          } catch (error) {
+            countDoctors.textContent = "—";
+          }
+
+          try {
+            const appointments = await safeFetchJson("/api/appointments");
+            countAppointments.textContent = appointments.length;
+            appointmentsBadge.textContent = appointments.length;
+            renderRecentAppointmentsTable(appointments.slice(0, 5));
+          } catch (error) {
+            countAppointments.textContent = "—";
+            appointmentsBadge.textContent = "0";
+            renderRecentAppointmentsTable([]);
+          }
+        } else {
+          countPatients.textContent = "—";
+          countDoctors.textContent = "—";
+          countAppointments.textContent = "—";
+          appointmentsBadge.textContent = "0";
+          renderRecentAppointmentsTable([]);
+        }
+
+        try {
+          const payments = await safeFetchJson("/api/payments");
+
+          const totalAmount = payments.reduce((sum, item) => sum + Number(item.Amount || 0), 0);
+          countPayments.textContent = formatMoney(totalAmount);
+
+          const now = new Date();
+          const currentMonth = now.getMonth();
+          const currentYear = now.getFullYear();
+
+          const monthAmount = payments
+            .filter(item => {
+              if (!item.PaymentDate) return false;
+              const paymentDate = new Date(item.PaymentDate);
+              return (
+                paymentDate.getMonth() === currentMonth &&
+                paymentDate.getFullYear() === currentYear
+              );
+            })
+            .reduce((sum, item) => sum + Number(item.Amount || 0), 0);
+
+          paymentsNote.textContent = `За этот месяц: ${formatMoney(monthAmount)}`;
+          renderIncomeChart(payments);
+              const cashCount = payments.filter(
+      item => item.PaymentMethod === "Наличные"
+    ).length;
+
+    const cardCount = payments.filter(
+      item => item.PaymentMethod === "Карта"
+    ).length;
+
+    function renderPaymentDonut(cashCount, cardCount) {
+  const donut = document.getElementById("paymentDonut");
+
+  if (!donut) return;
+
+  const total = cashCount + cardCount;
+
+  if (total === 0) {
+    donut.style.background = "#f3ecec";
+    donut.innerHTML = "<span>0</span>";
+    return;
+  }
+
+  const cashPercent = Math.round((cashCount / total) * 100);
+
+  donut.style.background = `
+    conic-gradient(
+      #e25c42 0% ${cashPercent}%,
+      #f0b3a4 ${cashPercent}% 100%
+    )
+  `;
+
+  donut.innerHTML = `<span>${total}</span>`;
+}
+ renderPaymentDonut(cashCount, cardCount);
+    const accountantTotalPayments =
+      document.getElementById("accountantTotalPayments");
+
+    const accountantIncome =
+      document.getElementById("accountantIncome");
+
+    const cashPayments =
+      document.getElementById("cashPayments");
+
+    const cardPayments =
+      document.getElementById("cardPayments");
+
+    if (accountantTotalPayments) {
+      accountantTotalPayments.textContent = payments.length;
+    }
+
+    if (accountantIncome) {
+      accountantIncome.textContent = formatMoney(totalAmount);
+    }
+
+    if (cashPayments) {
+      cashPayments.textContent = cashCount;
+    }
+
+    if (cardPayments) {
+      cardPayments.textContent = cardCount;
+    }
+        } catch (error) {
+          countPayments.textContent = "—";
+          paymentsNote.textContent = "Не удалось загрузить оплаты";
+        }
+
+        lastUpdated.textContent = new Date().toLocaleString("ru-RU");
+
+      } catch (error) {
+        console.error("Ошибка загрузки dashboard:", error);
+        apiStatus.textContent = "Ошибка";
+        lastUpdated.textContent = new Date().toLocaleString("ru-RU");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      await applyRoleAccess();
+      await initDashboard();
+    });
+async function applyRoleAccess() {
+  try {
+    const response = await fetch("/api/me");
+
+    if (!response.ok) {
+      window.location.href = "/login.html";
+      return;
+    }
+
+    const user = await response.json();
+
+    document.querySelectorAll("[data-role]").forEach(item => {
+      const allowedRoles = item.dataset.role.split(",");
+
+      if (!allowedRoles.includes(user.role)) {
+        item.style.display = "none";
+      } else {
+        item.style.display = "";
+      }
+    });
+
+    document.querySelectorAll(".menu-group").forEach(group => {
+      const visibleItems = Array.from(group.querySelectorAll(".menu-item"))
+        .filter(item => item.style.display !== "none");
+
+      if (visibleItems.length === 0) {
+        group.style.display = "none";
+      } else {
+        group.style.display = "";
+      }
+    });
+
+    const profileName = document.getElementById("profileName");
+    const profileRole = document.getElementById("profileRole");
+    const userAvatar = document.getElementById("userAvatar");
+
+    if (profileName) {
+      profileName.textContent = user.name || user.login;
+    }
+
+    if (profileRole) {
+      if (user.role === "admin") {
+        profileRole.textContent = "Администратор";
+      }
+
+      if (user.role === "doctor") {
+        profileRole.textContent = "Доктор";
+      }
+
+      if (user.role === "accountant") {
+        profileRole.textContent = "Бухгалтер";
+      }
+    }
+
+    if (userAvatar) {
+      if (user.role === "admin") {
+        userAvatar.textContent = "АД";
+      }
+
+      if (user.role === "doctor") {
+        userAvatar.textContent = "ДР";
+      }
+
+      if (user.role === "accountant") {
+        userAvatar.textContent = "БХ";
+      }
+    }
+
+  } catch (error) {
+    window.location.href = "/login.html";
+  }
+}
+
+async function logout() {
+  await fetch("/api/logout", {
+    method: "POST"
+  });
+
+  window.location.href = "/login.html";
+}
+    function renderIncomeChart(payments) {
+  const incomeChart = document.getElementById("incomeChart");
+  if (!incomeChart) return;
+
+  const months = {};
+
+  payments.forEach(item => {
+    if (!item.PaymentDate) return;
+
+    const date = new Date(item.PaymentDate);
+    const key = date.toLocaleDateString("ru-RU", {
+      month: "long",
+      year: "numeric"
+    });
+
+    months[key] = (months[key] || 0) + Number(item.Amount || 0);
+  });
+
+  const entries = Object.entries(months);
+
+  if (entries.length === 0) {
+    incomeChart.innerHTML = `
+      <div class="empty-state">
+        Нет данных для построения графика
+      </div>
+    `;
+    return;
+  }
+
+  const maxValue = Math.max(...entries.map(item => item[1]));
+
+  incomeChart.innerHTML = entries.map(([month, amount]) => `
+    <div class="bar-row">
+      <div class="bar-label">${month}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: ${(amount / maxValue) * 100}%"></div>
+      </div>
+      <div class="bar-value">${formatMoney(amount)}</div>
+    </div>
+  `).join("");
+}
+
+</script>
+</body>
+</html>

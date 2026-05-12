@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Вход — Система управления клиникой</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="login-body">
+<div class="login-wrapper">
+    <div class="login-card">
+        <div class="login-logo">Клиника</div>
+        <h1 class="login-title">Вход в систему</h1>
+        <p class="login-subtitle">Введите логин и пароль пользователя</p>
+
+        <form id="loginForm" class="login-form">
+            <div class="form-group">
+                <label for="loginInput">Логин</label>
+                <input type="text" id="loginInput" placeholder="admin / doctor / accountant" required>
+            </div>
+
+            <div class="form-group">
+                <label for="passwordInput">Пароль</label>
+                <input type="password" id="passwordInput" placeholder="12345" required>
+            </div>
+
+            <div class="login-hint">
+                <div><b>Админ:</b> admin / 12345</div>
+                <div><b>Доктор:</b> doctor / 12345</div>
+                <div><b>Бухгалтер:</b> accountant / 12345</div>
+            </div>
+
+            <div class="login-error" id="loginError"></div>
+
+            <button type="submit" class="primary-btn login-btn">Войти</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const loginForm = document.getElementById("loginForm");
+    const loginInput = document.getElementById("loginInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const loginError = document.getElementById("loginError");
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      loginError.textContent = "";
+
+      try {
+        const response = await fetch("/api/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            login: loginInput.value.trim(),
+            password: passwordInput.value.trim()
+          })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "Ошибка входа");
+        }
+
+        if (result.user.role === "accountant") {
+          window.location.href = "/billing.html";
+        } else {
+          window.location.href = "/index.html";
+        }
+      } catch (error) {
+        loginError.textContent = error.message;
+      }
+    });
+</script>
+</body>
+</html>

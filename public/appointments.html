@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Записи на прием — Система управления клиникой</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="sidebar-scroll">
+            <div class="logo">Клиника</div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Обзор</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item active" href="/index.html" data-role="admin,doctor,accountant">
+                    <span class="menu-icon">▦</span>
+                    <span>Главная</span>
+                </a>
+            </div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Медицина</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item" href="/patients.html" data-role="admin,doctor">
+                    <span class="menu-icon">⚕</span>
+                    <span>Пациенты</span>
+                </a>
+
+                <a class="menu-item" href="/doctors.html" data-role="admin,doctor">
+                    <span class="menu-icon">👨‍⚕️</span>
+                    <span>Врачи</span>
+                </a>
+
+                <a class="menu-item" href="/appointments.html" data-role="admin,doctor">
+                    <span class="menu-icon">🗓</span>
+                    <span>Записи на прием</span>
+                    <span class="badge" id="appointmentsBadge">0</span>
+                </a>
+            </div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Администрация</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item" href="/billing.html" data-role="admin,accountant">
+                    <span class="menu-icon">💳</span>
+                    <span>Оплаты</span>
+                </a>
+
+                <a class="menu-item" href="/help.html" data-role="admin,doctor,accountant">
+                    <span class="menu-icon">❔</span>
+                    <span>Справка</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="sidebar-profile">
+            <div class="profile-left">
+                <div class="avatar" id="userAvatar">АК</div>
+                <div>
+                    <div class="profile-name" id="profileName">Пользователь</div>
+                    <div class="profile-role" id="profileRole">Роль</div>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logout()">↪</button>
+        </div>
+    </aside>
+
+    <main class="content">
+        <header class="page-header appointments-header">
+            <div>
+                <h1 class="page-title">Записи на прием</h1>
+                <div class="page-subtitle">
+                    Просмотр, фильтрация и создание новых записей пациентов к врачам
+                </div>
+            </div>
+
+            <button class="primary-btn" id="openCreateModalBtn">+ Создать запись</button>
+        </header>
+
+        <section class="card appointments-page-card">
+            <div class="appointments-toolbar appointments-toolbar-grid">
+                <div class="search-box appointments-search">
+                    <span class="search-icon">🔍</span>
+                    <input
+                            type="text"
+                            id="appointmentSearch"
+                            placeholder="Поиск по пациенту или врачу"
+                    />
+                </div>
+
+                <select id="statusFilter" class="filter-select">
+                    <option value="">Все статусы</option>
+                    <option value="Запланирован">Запланирован</option>
+                    <option value="Завершен">Завершен</option>
+                    <option value="Отменен">Отменен</option>
+                </select>
+
+                <input type="date" id="dateFilter" class="filter-input">
+
+                <div class="summary-pill" id="appointmentsCount">Всего записей: 0</div>
+            </div>
+
+            <div id="appointmentsTableWrap"></div>
+        </section>
+    </main>
+</div>
+
+<!-- Модалка создания записи -->
+<div class="modal-backdrop hidden" id="createAppointmentModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2 class="modal-title">Создать запись на прием</h2>
+            <button class="modal-close-btn" id="closeCreateModalBtn">✕</button>
+        </div>
+
+        <form id="createAppointmentForm" class="form-grid">
+            <div class="form-group autocomplete-group" style="grid-column: 1 / -1;">
+                <label for="patientInput">Пациент</label>
+                <input
+                        type="text"
+                        id="patientInput"
+                        class="filter-input"
+                        placeholder="Начните вводить ФИО пациента"
+                        autocomplete="off"
+                        required
+                >
+                <div id="patientSuggestions" class="suggestions"></div>
+
+                <button
+                        type="button"
+                        id="showCreatePatientBtn"
+                        class="ghost-btn create-patient-inline-btn hidden"
+                >
+                    + Создать нового пациента
+                </button>
+            </div>
+
+            <div class="form-group autocomplete-group" style="grid-column: 1 / -1;">
+                <label for="doctorInput">Врач</label>
+                <input
+                        type="text"
+                        id="doctorInput"
+                        class="filter-input"
+                        placeholder="Начните вводить ФИО врача"
+                        autocomplete="off"
+                        required
+                >
+                <div id="doctorSuggestions" class="suggestions"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="appointmentDate">Дата</label>
+                <input type="date" id="appointmentDate" required>
+            </div>
+
+            <div class="form-group">
+                <label for="appointmentTime">Время</label>
+                <input type="time" id="appointmentTime" required>
+            </div>
+
+            <div class="form-group">
+                <label for="appointmentStatus">Статус</label>
+                <select id="appointmentStatus" required>
+                    <option value="Запланирован">Запланирован</option>
+                    <option value="Завершен">Завершен</option>
+                    <option value="Отменен">Отменен</option>
+                </select>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="ghost-btn" id="cancelCreateModalBtn">Отмена</button>
+                <button type="submit" class="primary-btn">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модалка создания пациента -->
+<div class="modal-backdrop hidden" id="createPatientModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2 class="modal-title">Создать нового пациента</h2>
+            <button class="modal-close-btn" id="closeCreatePatientModalBtn">✕</button>
+        </div>
+
+        <form id="createPatientForm" class="form-grid">
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="newPatientFullName">ФИО</label>
+                <input type="text" id="newPatientFullName" required>
+            </div>
+
+            <div class="form-group">
+                <label for="newPatientBirthDate">Дата рождения</label>
+                <input type="date" id="newPatientBirthDate" required>
+            </div>
+
+            <div class="form-group">
+                <label for="newPatientGender">Пол</label>
+                <select id="newPatientGender" required>
+                    <option value="">Выберите пол</option>
+                    <option value="Мужской">Мужской</option>
+                    <option value="Женский">Женский</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="newPatientPhone">Телефон</label>
+                <input type="text" id="newPatientPhone">
+            </div>
+
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="newPatientAddress">Адрес</label>
+                <input type="text" id="newPatientAddress">
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="ghost-btn" id="cancelCreatePatientModalBtn">Отмена</button>
+                <button type="submit" class="primary-btn">Сохранить пациента</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let appointments = [];
+    let filteredAppointments = [];
+    let patients = [];
+    let doctors = [];
+
+    let selectedPatientId = null;
+    let selectedDoctorId = null;
+    let lastPatientSearchValue = "";
+
+    const appointmentSearch = document.getElementById("appointmentSearch");
+    const statusFilter = document.getElementById("statusFilter");
+    const dateFilter = document.getElementById("dateFilter");
+    const appointmentsTableWrap = document.getElementById("appointmentsTableWrap");
+    const appointmentsCount = document.getElementById("appointmentsCount");
+
+    const createAppointmentModal = document.getElementById("createAppointmentModal");
+    const openCreateModalBtn = document.getElementById("openCreateModalBtn");
+    const closeCreateModalBtn = document.getElementById("closeCreateModalBtn");
+    const cancelCreateModalBtn = document.getElementById("cancelCreateModalBtn");
+    const createAppointmentForm = document.getElementById("createAppointmentForm");
+
+    const patientInput = document.getElementById("patientInput");
+    const doctorInput = document.getElementById("doctorInput");
+    const patientSuggestions = document.getElementById("patientSuggestions");
+    const doctorSuggestions = document.getElementById("doctorSuggestions");
+    const showCreatePatientBtn = document.getElementById("showCreatePatientBtn");
+
+    const appointmentDate = document.getElementById("appointmentDate");
+    const appointmentTime = document.getElementById("appointmentTime");
+    const appointmentStatus = document.getElementById("appointmentStatus");
+
+    const createPatientModal = document.getElementById("createPatientModal");
+    const closeCreatePatientModalBtn = document.getElementById("closeCreatePatientModalBtn");
+    const cancelCreatePatientModalBtn = document.getElementById("cancelCreatePatientModalBtn");
+    const createPatientForm = document.getElementById("createPatientForm");
+
+    const newPatientFullName = document.getElementById("newPatientFullName");
+    const newPatientBirthDate = document.getElementById("newPatientBirthDate");
+    const newPatientGender = document.getElementById("newPatientGender");
+    const newPatientPhone = document.getElementById("newPatientPhone");
+    const newPatientAddress = document.getElementById("newPatientAddress");
+
+    function formatDate(value) {
+        if (!value) return "";
+        const date = new Date(value);
+        return date.toLocaleDateString("ru-RU");
+    }
+
+    function formatTime(value) {
+        if (!value) return "";
+        const str = String(value);
+        if (str.includes("T")) return str.slice(11, 16);
+        return str.slice(0, 5);
+    }
+
+    function getStatusClass(status) {
+        if (status === "Завершен") return "status-done";
+        if (status === "Отменен") return "status-cancelled";
+        return "status-other";
+    }
+
+    async function fetchJson(url) {
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`Ошибка запроса: ${url}`);
+        }
+        return response.json();
+    }
+
+    async function loadInitialData() {
+        try {
+            const [appointmentsData, patientsData, doctorsData] = await Promise.all([
+                fetchJson("/api/appointments"),
+                fetchJson("/api/patients"),
+                fetchJson("/api/doctors")
+            ]);
+
+            appointments = appointmentsData;
+            patients = patientsData;
+            doctors = doctorsData;
+
+            applyFilters();
+        } catch (error) {
+            console.error("Ошибка загрузки данных:", error);
+            appointmentsTableWrap.innerHTML = `
+                <div class="empty-state">
+                    Не удалось загрузить данные записей на прием
+                </div>
+            `;
+        }
+    }
+    async function updateAppointmentStatus(appointmentId, newStatus, element) {
+    const appointment = appointments.find(item => item.AppointmentID === appointmentId);
+
+    if (!appointment) return;
+
+    element.className = "status-select " + getStatusClass(newStatus);
+
+    const payload = {
+        patientId: appointment.PatientID,
+        doctorId: appointment.DoctorID,
+        appointmentDate: appointment.AppointmentDate
+            ? new Date(appointment.AppointmentDate).toISOString().slice(0, 10)
+            : "",
+        appointmentTime: formatTime(appointment.AppointmentTime),
+        status: newStatus
+    };
+
+    try {
+        const response = await fetch(`/api/appointments/${appointmentId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) throw new Error();
+
+        appointment.Status = newStatus;
+
+    } catch (error) {
+        alert("Ошибка при обновлении");
+    }
+}
+
+    function renderAppointmentsTable(items) {
+        if (!items.length) {
+            appointmentsTableWrap.innerHTML = `
+                <div class="empty-state">
+                    По выбранным параметрам записи не найдены
+                </div>
+            `;
+            return;
+        }
+
+        appointmentsTableWrap.innerHTML = `
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Пациент</th>
+                        <th>Врач</th>
+                        <th>Дата</th>
+                        <th>Время</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${items.map(item => `
+                        <tr>
+                        <td>${item.AppointmentID}</td>
+                            <td>
+                              <a href="/patients.html?patientId=${item.PatientID}" class="table-link">
+                                ${item.PatientName || "-"}
+                              </a>
+                            </td>
+
+                            <td>
+                              <a href="/doctors.html?doctorId=${item.DoctorID}" class="table-link">
+                                ${item.DoctorName || "-"}
+                              </a>
+                            </td>
+                            <td>${formatDate(item.AppointmentDate)}</td>
+                            <td>${formatTime(item.AppointmentTime)}</td>
+                            <td>
+                              <select
+                                class="status-select ${getStatusClass(item.Status)}"
+                                onchange="updateAppointmentStatus(${item.AppointmentID}, this.value, this)"
+                              >
+                                <option value="Запланирован" ${item.Status === "Запланирован" ? "selected" : ""}>Запланирован</option>
+                                <option value="Завершен" ${item.Status === "Завершен" ? "selected" : ""}>Завершен</option>
+                                <option value="Отменен" ${item.Status === "Отменен" ? "selected" : ""}>Отменен</option>
+                              </select>
+                            </td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        `;
+    }
+
+    function applyFilters() {
+        const searchValue = appointmentSearch.value.trim().toLowerCase();
+        const statusValue = statusFilter.value;
+        const dateValue = dateFilter.value;
+
+        filteredAppointments = appointments.filter(item => {
+            const patientName = String(item.PatientName || "").toLowerCase();
+            const doctorName = String(item.DoctorName || "").toLowerCase();
+
+            let itemDate = "";
+            if (item.AppointmentDate) {
+                itemDate = new Date(item.AppointmentDate).toISOString().split("T")[0];
+            }
+
+            const matchesSearch =
+                patientName.includes(searchValue) ||
+                doctorName.includes(searchValue);
+
+            const matchesStatus = !statusValue || item.Status === statusValue;
+            const matchesDate = !dateValue || itemDate === dateValue;
+
+            return matchesSearch && matchesStatus && matchesDate;
+        });
+
+        appointmentsCount.textContent = `Всего записей: ${filteredAppointments.length}`;
+        renderAppointmentsTable(filteredAppointments);
+    }
+
+    function openAppointmentModal() {
+        createAppointmentModal.classList.remove("hidden");
+    }
+
+    function closeAppointmentModal() {
+        createAppointmentModal.classList.add("hidden");
+        createAppointmentForm.reset();
+        patientSuggestions.innerHTML = "";
+        doctorSuggestions.innerHTML = "";
+        showCreatePatientBtn.classList.add("hidden");
+        selectedPatientId = null;
+        selectedDoctorId = null;
+        lastPatientSearchValue = "";
+    }
+
+    function openPatientModal(prefillName = "") {
+        createPatientModal.classList.remove("hidden");
+        newPatientFullName.value = prefillName;
+    }
+
+    function closePatientModal() {
+        createPatientModal.classList.add("hidden");
+        createPatientForm.reset();
+    }
+
+    function renderSuggestions(data, container, onSelect, type) {
+        container.innerHTML = "";
+
+        data.slice(0, 6).forEach(item => {
+            const div = document.createElement("div");
+            div.className = "suggestion-item";
+
+            if (type === "patient") {
+                div.innerHTML = `
+                    <div class="suggestion-title">${item.FullName}</div>
+                    <div class="suggestion-meta">${item.Phone || ""}</div>
+                `;
+            } else {
+                div.innerHTML = `
+                    <div class="suggestion-title">${item.FullName}</div>
+                    <div class="suggestion-meta">${item.Specialization || ""}</div>
+                `;
+            }
+
+            div.addEventListener("click", () => onSelect(item));
+            container.appendChild(div);
+        });
+    }
+
+    function updatePatientSearch() {
+        const value = patientInput.value.trim().toLowerCase();
+        lastPatientSearchValue = patientInput.value.trim();
+        selectedPatientId = null;
+        patientSuggestions.innerHTML = "";
+        showCreatePatientBtn.classList.add("hidden");
+
+        if (!value) return;
+
+        const filtered = patients.filter(item =>
+            String(item.FullName || "").toLowerCase().includes(value)
+        );
+
+        if (filtered.length > 0) {
+            renderSuggestions(filtered, patientSuggestions, (item) => {
+                selectedPatientId = item.PatientID;
+                patientInput.value = item.FullName;
+                patientSuggestions.innerHTML = "";
+                showCreatePatientBtn.classList.add("hidden");
+            }, "patient");
+        } else {
+            showCreatePatientBtn.classList.remove("hidden");
+        }
+    }
+
+    patientInput.addEventListener("input", updatePatientSearch);
+
+    doctorInput.addEventListener("input", () => {
+        const value = doctorInput.value.trim().toLowerCase();
+        selectedDoctorId = null;
+        doctorSuggestions.innerHTML = "";
+
+        if (!value) return;
+
+        const filtered = doctors.filter(item =>
+            String(item.FullName || "").toLowerCase().includes(value)
+        );
+
+        renderSuggestions(filtered, doctorSuggestions, (item) => {
+            selectedDoctorId = item.DoctorID;
+            doctorInput.value = item.FullName;
+            doctorSuggestions.innerHTML = "";
+        }, "doctor");
+    });
+
+    document.addEventListener("click", (event) => {
+        if (!event.target.closest(".autocomplete-group")) {
+            patientSuggestions.innerHTML = "";
+            doctorSuggestions.innerHTML = "";
+        }
+    });
+
+    showCreatePatientBtn.addEventListener("click", () => {
+        openPatientModal(lastPatientSearchValue);
+    });
+
+    closeCreatePatientModalBtn.addEventListener("click", closePatientModal);
+    cancelCreatePatientModalBtn.addEventListener("click", closePatientModal);
+
+    createPatientModal.addEventListener("click", (event) => {
+        if (event.target === createPatientModal) {
+            closePatientModal();
+        }
+    });
+
+    createPatientForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const payload = {
+            fullName: newPatientFullName.value.trim(),
+            birthDate: newPatientBirthDate.value,
+            gender: newPatientGender.value,
+            phone: newPatientPhone.value.trim(),
+            address: newPatientAddress.value.trim()
+        };
+
+        try {
+            const response = await fetch("/api/patients", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Не удалось создать пациента");
+            }
+
+            patients.push(result);
+            selectedPatientId = result.PatientID;
+            patientInput.value = result.FullName;
+            patientSuggestions.innerHTML = "";
+            showCreatePatientBtn.classList.add("hidden");
+
+            closePatientModal();
+            alert("Пациент успешно добавлен");
+        } catch (error) {
+            console.error("Ошибка создания пациента:", error);
+            alert(error.message || "Ошибка при создании пациента");
+        }
+    });
+
+    createAppointmentForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (!selectedPatientId) {
+            alert("Выберите пациента из списка или создайте нового");
+            patientInput.focus();
+            return;
+        }
+
+        if (!selectedDoctorId) {
+            alert("Выберите врача из списка");
+            doctorInput.focus();
+            return;
+        }
+
+        const payload = {
+            patientId: selectedPatientId,
+            doctorId: selectedDoctorId,
+            appointmentDate: appointmentDate.value,
+            appointmentTime: appointmentTime.value,
+            status: appointmentStatus.value
+        };
+
+        try {
+            const response = await fetch("/api/appointments", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Не удалось создать запись");
+            }
+
+            closeAppointmentModal();
+
+            const appointmentsData = await fetchJson("/api/appointments");
+            appointments = appointmentsData;
+            applyFilters();
+
+            alert("Запись успешно создана");
+        } catch (error) {
+            console.error("Ошибка создания записи:", error);
+            alert(error.message || "Ошибка при создании записи");
+        }
+    });
+
+    appointmentSearch.addEventListener("input", applyFilters);
+    statusFilter.addEventListener("change", applyFilters);
+    dateFilter.addEventListener("change", applyFilters);
+
+    openCreateModalBtn.addEventListener("click", openAppointmentModal);
+    closeCreateModalBtn.addEventListener("click", closeAppointmentModal);
+    cancelCreateModalBtn.addEventListener("click", closeAppointmentModal);
+
+    createAppointmentModal.addEventListener("click", (event) => {
+        if (event.target === createAppointmentModal) {
+            closeAppointmentModal();
+        }
+    });
+
+    loadInitialData();
+    async function logout() {
+      await fetch("/api/logout", {
+        method: "POST"
+      });
+
+      window.location.href = "/login.html";
+    }
+
+    async function applyRoleAccess() {
+      try {
+        const response = await fetch("/api/me");
+
+        if (!response.ok) {
+          window.location.href = "/login.html";
+          return;
+        }
+
+        const user = await response.json();
+
+        document.querySelectorAll("[data-role]").forEach(item => {
+          const allowedRoles = item.dataset.role.split(",");
+
+          if (!allowedRoles.includes(user.role)) {
+            item.style.display = "none";
+          } else {
+            item.style.display = "";
+          }
+        });
+
+        document.querySelectorAll(".menu-group").forEach(group => {
+          const visibleItems = Array.from(group.querySelectorAll(".menu-item"))
+            .filter(item => item.style.display !== "none");
+
+          if (visibleItems.length === 0) {
+            group.style.display = "none";
+          } else {
+            group.style.display = "";
+          }
+        });
+
+        const profileName = document.getElementById("profileName");
+        const profileRole = document.getElementById("profileRole");
+        const userAvatar = document.getElementById("userAvatar");
+
+        if (profileName) {
+          profileName.textContent = user.name || user.login;
+        }
+
+        if (profileRole) {
+          if (user.role === "admin") {
+            profileRole.textContent = "Администратор";
+          }
+
+          if (user.role === "doctor") {
+            profileRole.textContent = "Доктор";
+          }
+
+          if (user.role === "accountant") {
+            profileRole.textContent = "Бухгалтер";
+          }
+        }
+
+        if (userAvatar) {
+          if (user.role === "admin") {
+            userAvatar.textContent = "АД";
+          }
+
+          if (user.role === "doctor") {
+            userAvatar.textContent = "ДР";
+          }
+
+          if (user.role === "accountant") {
+            userAvatar.textContent = "БХ";
+          }
+        }
+
+      } catch (error) {
+        window.location.href = "/login.html";
+      }
+    }
+
+    async function logout() {
+      await fetch("/api/logout", {
+        method: "POST"
+      });
+
+      window.location.href = "/login.html";
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+  await applyRoleAccess();
+  await loadInitialData();
+});
+</script>
+</body>
+</html>

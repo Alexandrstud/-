@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Справка — Система управления клиникой</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="sidebar-scroll">
+            <div class="logo">Клиника</div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Обзор</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item active" href="/index.html" data-role="admin,doctor,accountant">
+                    <span class="menu-icon">▦</span>
+                    <span>Главная</span>
+                </a>
+            </div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Медицина</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item" href="/patients.html" data-role="admin,doctor">
+                    <span class="menu-icon">⚕</span>
+                    <span>Пациенты</span>
+                </a>
+
+                <a class="menu-item" href="/doctors.html" data-role="admin,doctor">
+                    <span class="menu-icon">👨‍⚕️</span>
+                    <span>Врачи</span>
+                </a>
+
+                <a class="menu-item" href="/appointments.html" data-role="admin,doctor">
+                    <span class="menu-icon">🗓</span>
+                    <span>Записи на прием</span>
+                    <span class="badge" id="appointmentsBadge">0</span>
+                </a>
+            </div>
+
+            <div class="menu-group">
+                <div class="menu-title">
+                    <span>Администрация</span>
+                    <span>⌄</span>
+                </div>
+
+                <a class="menu-item" href="/billing.html" data-role="admin,doctor,accountant">
+                    <span class="menu-icon">💳</span>
+                    <span>Оплаты</span>
+                </a>
+
+                <a class="menu-item" href="/help.html" data-role="admin,doctor,accountant">
+                    <span class="menu-icon">❔</span>
+                    <span>Справка</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="sidebar-profile">
+            <div class="profile-left">
+                <div class="avatar" id="userAvatar">АК</div>
+                <div>
+                    <div class="profile-name" id="profileName">Пользователь</div>
+                    <div class="profile-role" id="profileRole">Роль</div>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logout()">↪</button>
+        </div>
+    </aside>
+
+    <main class="content">
+        <header class="page-header">
+            <h1 class="page-title">Справка</h1>
+            <div class="page-subtitle">
+                Краткое руководство по работе с системой управления клиникой
+            </div>
+        </header>
+
+        <section class="help-layout">
+            <div class="card help-card">
+                <h2 class="help-title">О системе</h2>
+                <p class="help-text">
+                    Система управления клиникой предназначена для работы администратора.
+                    Она позволяет просматривать пациентов и врачей, создавать записи на прием,
+                    изменять статусы записей и контролировать оплаты.
+                </p>
+            </div>
+
+            <div class="card help-card">
+                <h2 class="help-title">Раздел «Пациенты»</h2>
+                <ul class="help-list">
+                    <li>просмотр списка пациентов;</li>
+                    <li>поиск пациента по ФИО;</li>
+                    <li>открытие карточки пациента;</li>
+                    <li>просмотр посещений, диагнозов, анализов и оплат.</li>
+                </ul>
+            </div>
+
+            <div class="card help-card">
+                <h2 class="help-title">Раздел «Врачи»</h2>
+                <ul class="help-list">
+                    <li>просмотр списка врачей;</li>
+                    <li>поиск врача по ФИО;</li>
+                    <li>открытие карточки врача;</li>
+                    <li>просмотр записей и пациентов врача.</li>
+                </ul>
+            </div>
+
+            <div class="card help-card">
+                <h2 class="help-title">Раздел «Записи на прием»</h2>
+                <ul class="help-list">
+                    <li>просмотр всех записей в таблице;</li>
+                    <li>поиск по пациенту или врачу;</li>
+                    <li>фильтрация по статусу и дате;</li>
+                    <li>создание новой записи;</li>
+                    <li>изменение статуса записи.</li>
+                </ul>
+            </div>
+
+            <div class="card help-card">
+                <h2 class="help-title">Как создать запись</h2>
+                <ol class="help-list">
+                    <li>Нажмите кнопку <b>«Создать запись»</b>.</li>
+                    <li>Введите ФИО пациента.</li>
+                    <li>Если пациент найден, выберите его из списка.</li>
+                    <li>Если пациент не найден, нажмите <b>«Создать нового пациента»</b>.</li>
+                    <li>Введите ФИО врача и выберите врача из списка.</li>
+                    <li>Укажите дату, время и статус.</li>
+                    <li>Нажмите <b>«Сохранить»</b>.</li>
+                </ol>
+            </div>
+
+            <div class="card help-card">
+                <h2 class="help-title">Как изменить статус записи</h2>
+                <ol class="help-list">
+                    <li>Откройте раздел <b>«Записи на прием»</b>.</li>
+                    <li>Найдите нужную запись в таблице.</li>
+                    <li>Измените значение в поле статуса.</li>
+                    <li>Изменение сохраняется автоматически.</li>
+                </ol>
+            </div>
+
+            <div class="card help-card">
+                <h2 class="help-title">Раздел «Оплаты»</h2>
+                <ul class="help-list">
+                    <li>просмотр оплат пациентов;</li>
+                    <li>поиск по пациенту, врачу и способу оплаты;</li>
+                    <li>фильтрация по способу оплаты и дате;</li>
+                    <li>просмотр общей суммы и краткой финансовой сводки.</li>
+                </ul>
+            </div>
+
+            <div class="card help-card">
+                <h2 class="help-title">Полезные подсказки</h2>
+                <ul class="help-list">
+                    <li>кликабельные имена пациента и врача открывают соответствующие карточки;</li>
+                    <li>поиск работает по части имени;</li>
+                    <li>цвет статуса помогает быстро определить состояние записи;</li>
+                    <li>если врач уже занят на это время, запись создать нельзя.</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>
